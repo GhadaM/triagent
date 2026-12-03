@@ -24,7 +24,7 @@ services:
         required: false
     environment:
       TRIAGENT_DATABASE_URL: postgresql://triagent:triagent@postgres:5432/triagent
-      TRIAGENT_MODEL_PATH: /app/models/baseline.joblib
+      TRIAGENT_MODEL_PATH: ${TRIAGENT_MODEL_PATH:-/app/models/baseline.joblib}
     volumes:
       - ./models:/app/models:ro
     ports:
@@ -33,5 +33,28 @@ services:
       postgres:
         condition: service_healthy
 
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - api
+
+  grafana:
+    image: grafana/grafana:11.5.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/triagent.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
 volumes:
   pgdata:

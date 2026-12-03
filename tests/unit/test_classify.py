@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from prometheus_client import REGISTRY
 
 from tests.unit.test_baseline import LABELS, make_examples
 from triagent.api.main import app
@@ -57,3 +58,14 @@ def test_classify_without_model_returns_503(client: TestClient) -> None:
 
 def test_health_works_without_model(client: TestClient) -> None:
     assert client.get("/health").status_code == 200
+
+def test_predictions_are_counted_and_model_is_reported(model_client: TestClient) -> None:
+    def predictions(label: str) -> float:
+        return REGISTRY.get_sample_value("triagent_predictions_total", {"label": label}) or 0.0
+
+    before = predictions("sig/storage")
+    model_client.post("/classify", json={"title": "PVC volume mount is slow"})
+
+    assert predictions("sig/storage") == before + 1
+    assert REGISTRY.get_sample_value("triagent_model_loaded") == 1
+    assert REGISTRY.get_sample_value("triagent_model_info", {"version": "test-model"}) == 1

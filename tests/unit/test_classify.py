@@ -59,6 +59,7 @@ def test_classify_without_model_returns_503(client: TestClient) -> None:
 def test_health_works_without_model(client: TestClient) -> None:
     assert client.get("/health").status_code == 200
 
+
 def test_predictions_are_counted_and_model_is_reported(model_client: TestClient) -> None:
     def predictions(label: str) -> float:
         return REGISTRY.get_sample_value("triagent_predictions_total", {"label": label}) or 0.0

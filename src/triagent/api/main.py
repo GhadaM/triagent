@@ -78,6 +78,7 @@ def classify(
         model_version=model.version,
     )
 
+
 @app.get("/metrics", include_in_schema=False)
 def metrics() -> Response:
     """Prometheus scrape endpoint."""

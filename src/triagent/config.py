@@ -1,6 +1,7 @@
 """Application settings, loaded from environment variables or a .env file."""
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,6 +21,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://triagent:triagent@localhost:5432/triagent"
 
     groq_api_key: SecretStr | None = None
+    model_path: Path = Path("models/baseline.joblib")
 
 
 @lru_cache

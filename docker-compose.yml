@@ -24,6 +24,9 @@ services:
         required: false
     environment:
       TRIAGENT_DATABASE_URL: postgresql://triagent:triagent@postgres:5432/triagent
+      TRIAGENT_MODEL_PATH: /app/models/baseline.joblib
+    volumes:
+      - ./models:/app/models:ro
     ports:
       - "8000:8000"
     depends_on:

@@ -1,21 +1,74 @@
 """FastAPI application entry point."""
 
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 
 from triagent import __version__
-from triagent.api.schemas import HealthResponse
+from triagent.api.schemas import (
+    ClassifyRequest,
+    ClassifyResponse,
+    HealthResponse,
+    LabelPrediction,
+)
 from triagent.config import Settings, get_settings
+from triagent.models.baseline import BaselineModel
+from triagent.models.labels import clean_text
+
+logger = logging.getLogger(__name__)
+
+
+def load_model(path: Path) -> BaselineModel | None:
+    """Load the model once at startup. A missing model is not fatal: /health stays up."""
+    if not path.exists():
+        logger.warning("No model at %s: /classify will return 503", path)
+        return None
+    model = BaselineModel.load(path)
+    logger.info("Loaded model %s from %s", model.version, path)
+    return model
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    # Respect dependency overrides, so tests can point the app at a test model.
+    settings = app.dependency_overrides.get(get_settings, get_settings)()
+    app.state.model = load_model(settings.model_path)
+    yield
+
 
 app = FastAPI(
     title="Triagent",
     version=__version__,
     description="LLM-powered GitHub issue triage.",
+    lifespan=lifespan,
 )
+
+
+def get_model(request: Request) -> BaselineModel:
+    """The loaded model, or 503 Service Unavailable if there is none."""
+    model: BaselineModel | None = request.app.state.model
+    if model is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail="Model not loaded")
+    return model
 
 
 @app.get("/health", response_model=HealthResponse, tags=["ops"])
 def health(settings: Annotated[Settings, Depends(get_settings)]) -> HealthResponse:
     """Liveness probe used by Docker, CI and monitoring."""
     return HealthResponse(status="ok", version=__version__, env=settings.env)
+
+
+@app.post("/classify", response_model=ClassifyResponse, tags=["triage"])
+def classify(
+    issue: ClassifyRequest, model: Annotated[BaselineModel, Depends(get_model)]
+) -> ClassifyResponse:
+    """Predict kind/* and sig/* labels for one issue."""
+    scores = model.classify(clean_text(issue.title, issue.body))
+    return ClassifyResponse(
+        labels=[LabelPrediction(label=s.label, probability=s.probability) for s in scores],
+        model_version=model.version,
+    )

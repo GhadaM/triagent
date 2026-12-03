@@ -20,10 +20,11 @@ htmlcov/
 .env
 
 # Data and models (tracked with DVC later)
-data/raw/
-data/processed/
-models/
-mlruns/
+/data/raw/
+/data/processed/
+/models/
+/mlruns/
+/mlflow.db
 
 # OS / editors
 .DS_Store

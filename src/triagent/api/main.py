@@ -6,9 +6,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from triagent import __version__
+from triagent.api.metrics import metrics_middleware, record_model, record_prediction
 from triagent.api.schemas import (
     ClassifyRequest,
     ClassifyResponse,
@@ -37,6 +39,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Respect dependency overrides, so tests can point the app at a test model.
     settings = app.dependency_overrides.get(get_settings, get_settings)()
     app.state.model = load_model(settings.model_path)
+    record_model(app.state.model.version if app.state.model else None)
     yield
 
 
@@ -46,6 +49,7 @@ app = FastAPI(
     description="LLM-powered GitHub issue triage.",
     lifespan=lifespan,
 )
+app.middleware("http")(metrics_middleware)
 
 
 def get_model(request: Request) -> BaselineModel:
@@ -68,7 +72,14 @@ def classify(
 ) -> ClassifyResponse:
     """Predict kind/* and sig/* labels for one issue."""
     scores = model.classify(clean_text(issue.title, issue.body))
+    record_prediction([(s.label, s.probability) for s in scores])
     return ClassifyResponse(
         labels=[LabelPrediction(label=s.label, probability=s.probability) for s in scores],
         model_version=model.version,
     )
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics() -> Response:
+    """Prometheus scrape endpoint."""
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)

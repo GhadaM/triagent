@@ -11,6 +11,8 @@ from pathlib import Path
 
 import mlflow
 
+from triagent.config import get_settings
+from triagent.data.training_data import load_split
 from triagent.models.baseline import evaluate, train
 from triagent.models.labels import TARGET_LABELS, load_jsonl, prepare, time_split
 
@@ -22,10 +24,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=Path("data/raw/issues_3y.jsonl"))
     parser.add_argument("--out", type=Path, default=Path("models/baseline.joblib"))
+    parser.add_argument("--source", choices=["db", "file"], default="db")
     args = parser.parse_args()
 
-    examples = prepare(load_jsonl(args.data))
-    split = time_split(examples)
+    if args.source == "db":
+        settings = get_settings()
+        split = load_split(settings.database_url, settings.github_repo)
+        data_name = "analytics.fct_training_issues"
+    else:
+        split = time_split(prepare(load_jsonl(args.data)))
+        data_name = args.data.name
     labels = list(TARGET_LABELS)
 
     mlflow.set_tracking_uri(TRACKING_URI)
@@ -37,7 +45,7 @@ def main() -> None:
         mlflow.log_params(
             {
                 "model": "tfidf-logreg",
-                "data_file": args.data.name,
+                "data_source": data_name,
                 "n_train": len(split.train),
                 "n_val": len(split.val),
                 "n_test": len(split.test),

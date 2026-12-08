@@ -1,9 +1,12 @@
 """Prefect flows that load GitHub issues into raw.issues in Postgres."""
 
 import argparse
+import os
+import subprocess
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlparse
 
 from prefect import flow, get_run_logger, task
 from prefect.cache_policies import NO_CACHE
@@ -42,6 +45,33 @@ def load_issues(issues: list[RawIssue]) -> int:
     return IssueStore(settings.database_url).insert_snapshots(settings.github_repo, issues)
 
 
+@task(cache_policy=NO_CACHE)
+def run_dbt() -> None:
+    """Build and test the dbt models. A failing data test fails the flow."""
+    settings = get_settings()
+    url = urlparse(settings.database_url)
+    env = {
+        **os.environ,
+        "DBT_HOST": url.hostname or "localhost",
+        "DBT_PORT": str(url.port or 5432),
+        "DBT_USER": url.username or "",
+        "DBT_PASSWORD": url.password or "",
+        "DBT_DBNAME": url.path.lstrip("/"),
+    }
+    project = str(settings.dbt_project_dir)
+    result = subprocess.run(
+        ["dbt", "build", "--project-dir", project, "--profiles-dir", project],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    logger = get_run_logger()
+    logger.info(result.stdout[-5000:])
+    if result.returncode != 0:
+        raise RuntimeError(f"dbt build failed:\n{result.stdout[-5000:]}\n{result.stderr[-2000:]}")
+
+
 @flow(name="ingest-issues")
 def ingest_issues(backfill_days: int = 1095) -> int:
     """Incremental ingestion: fetch what changed on GitHub since the last run."""
@@ -58,6 +88,7 @@ def ingest_issues(backfill_days: int = 1095) -> int:
     logger.info(
         "Fetched %d issues, stored %d new snapshots, %d in total", len(issues), inserted, total
     )
+    run_dbt()
     return inserted
 
 
@@ -69,6 +100,7 @@ def load_issues_file(path: str = "data/raw/issues_3y.jsonl") -> int:
     store.ensure_schema()
     inserted = load_issues(load_jsonl(Path(path)))
     logger.info("Loaded %s: %d new snapshots", path, inserted)
+    run_dbt()
     return inserted
 
 

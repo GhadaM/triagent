@@ -1,0 +1,12 @@
+version: 2
+
+seeds:
+  - name: label_mapping
+    description: >
+      Raw GitHub labels mapped to the model's target labels.
+      Unlisted kind/* and sig/* labels become kind/other and sig/other.
+    columns:
+      - name: raw_label
+        data_tests: [unique, not_null]
+      - name: target_label
+        data_tests: [not_null]

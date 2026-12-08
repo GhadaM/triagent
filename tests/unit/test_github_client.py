@@ -94,3 +94,23 @@ def test_sends_token_as_bearer_header() -> None:
         list(client.iter_issues())
 
     assert seen["auth"] == "Bearer abc"
+
+
+def test_iter_updated_since_sends_since_and_skips_pull_requests() -> None:
+    seen: dict[str, str] = {}
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.update(request.url.params)
+        issues = [
+            make_issue(1, "2026-12-01T00:00:00Z"),
+            make_issue(2, "2026-12-02T00:00:00Z", pull_request={}),
+        ]
+        return httpx2.Response(200, json=issues)
+
+    since = datetime(2026, 12, 1, 9, 30, tzinfo=UTC)
+    with GitHubClient("o/r", transport=httpx2.MockTransport(handler)) as client:
+        issues = list(client.iter_updated_since(since))
+
+    assert [issue.number for issue in issues] == [1]
+    assert seen["since"] == "2026-12-01T09:30:00Z"
+    assert seen["sort"] == "updated"

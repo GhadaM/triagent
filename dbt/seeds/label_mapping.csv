@@ -1,0 +1,17 @@
+raw_label,target_label
+kind/bug,kind/bug
+kind/regression,kind/bug
+kind/feature,kind/feature
+kind/flake,kind/flake
+kind/failing-test,kind/failing-test
+kind/cleanup,kind/cleanup
+sig/node,sig/node
+sig/api-machinery,sig/api-machinery
+sig/scheduling,sig/scheduling
+sig/storage,sig/storage
+sig/apps,sig/apps
+sig/cli,sig/cli
+sig/auth,sig/auth
+sig/network,sig/network
+sig/testing,sig/testing
+sig/scalability,sig/scalability

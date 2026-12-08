@@ -1,11 +1,13 @@
 """Tests for target labels, text cleaning and the time-based split."""
 
+import csv
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from triagent.data.github_client import RawIssue
 from triagent.models.labels import (
+    KIND_OTHER,
     SIG_OTHER,
     TARGET_LABELS,
     Example,
@@ -87,3 +89,11 @@ def test_load_jsonl(tmp_path: Path) -> None:
     path.write_text(make_issue(1, ["sig/node"]).model_dump_json() + "\n\n")
 
     assert [issue.number for issue in load_jsonl(path)] == [1]
+
+
+def test_dbt_label_mapping_matches_target_labels() -> None:
+    seed = Path(__file__).parents[2] / "dbt" / "seeds" / "label_mapping.csv"
+    with seed.open() as file:
+        targets = {row["target_label"] for row in csv.DictReader(file)}
+
+    assert targets | {KIND_OTHER, SIG_OTHER} == set(TARGET_LABELS)

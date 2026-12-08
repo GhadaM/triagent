@@ -18,10 +18,11 @@ class Settings(BaseSettings):
     github_repo: str = Field(default="kubernetes/kubernetes", pattern=r"^[\w.-]+/[\w.-]+$")
     github_token: SecretStr | None = None
 
-    database_url: str = "postgresql://triagent:triagent@localhost:5432/triagent"
+    database_url: str = "postgresql://triagent:triagent@localhost:5433/triagent"
 
     groq_api_key: SecretStr | None = None
     model_path: Path = Path("models/baseline.joblib")
+    dbt_project_dir: Path = Path("dbt")
 
 
 @lru_cache

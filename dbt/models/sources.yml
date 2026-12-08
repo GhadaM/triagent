@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: issues
+        description: Append-only issue snapshots written by the Prefect ingestion flow.
+        loaded_at_field: ingested_at
+        freshness:
+          warn_after: {count: 2, period: day}

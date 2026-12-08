@@ -1,0 +1,14 @@
+version: 2
+
+models:
+  - name: stg_issues
+    description: Latest snapshot of each issue.
+    columns:
+      - name: issue_number
+        data_tests: [not_null]
+      - name: title
+        data_tests: [not_null]
+      - name: created_at
+        data_tests: [not_null]
+  - name: stg_issue_labels
+    description: One row per issue and label.

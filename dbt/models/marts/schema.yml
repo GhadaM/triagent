@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: fct_training_issues
+    description: The training mart. Training reads only this table.
+    columns:
+      - name: issue_number
+        data_tests: [not_null]
+      - name: title
+        data_tests: [not_null]
+      - name: split
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['train', 'val', 'test', 'future']

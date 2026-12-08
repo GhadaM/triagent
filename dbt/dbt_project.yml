@@ -1,0 +1,22 @@
+name: triagent
+version: "1.0.0"
+profile: triagent
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+
+models:
+  triagent:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table
+
+vars:
+  val_start: "2026-03-12"
+  test_start: "2026-07-15"
+  test_end: "2026-12-08"
+  min_train_rows: 1000

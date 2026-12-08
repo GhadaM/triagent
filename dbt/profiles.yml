@@ -1,0 +1,12 @@
+triagent:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('DBT_HOST', 'localhost') }}"
+      port: "{{ env_var('DBT_PORT', '5433') | as_number }}"
+      user: "{{ env_var('DBT_USER', 'triagent') }}"
+      password: "{{ env_var('DBT_PASSWORD', 'triagent') }}"
+      dbname: "{{ env_var('DBT_DBNAME', 'triagent') }}"
+      schema: analytics
+      threads: 4

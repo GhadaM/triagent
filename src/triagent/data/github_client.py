@@ -1,7 +1,7 @@
 """Typed client for fetching issues from the GitHub REST API."""
 
 from collections.abc import Iterator
-from datetime import datetime
+from datetime import UTC, datetime
 from types import TracebackType
 from typing import Any, Self
 
@@ -109,6 +109,24 @@ class GitHubClient:
                 yielded += 1
                 if max_issues is not None and yielded >= max_issues:
                     return
+            url = response.links.get("next", {}).get("url")
+
+    def iter_updated_since(self, since: datetime) -> Iterator[RawIssue]:
+        """Yield issues (never pull requests) updated at or after `since`, oldest first."""
+        url: str | None = f"/repos/{self.repo}/issues"
+        params: dict[str, str | int] | None = {
+            "state": "all",
+            "since": since.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "sort": "updated",
+            "direction": "asc",
+            "per_page": 100,
+        }
+        while url:
+            response = self._get(url, params)
+            params = None  # the "next" link already carries the query string
+            for item in response.json():
+                if "pull_request" not in item:
+                    yield RawIssue.model_validate(item)
             url = response.links.get("next", {}).get("url")
 
     def _get(self, url: str, params: dict[str, str | int] | None) -> httpx2.Response:

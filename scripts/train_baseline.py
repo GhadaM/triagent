@@ -5,6 +5,7 @@ Usage: uv run --group train python scripts/train_baseline.py --data data/raw/iss
 
 import argparse
 import json
+import subprocess
 import tempfile
 from collections import Counter
 from pathlib import Path
@@ -12,6 +13,7 @@ from pathlib import Path
 import mlflow
 
 from triagent.config import get_settings
+from triagent.data.snapshot import SNAPSHOT_PATH, load_split_from_parquet, snapshot_info
 from triagent.data.training_data import load_split
 from triagent.models.baseline import evaluate, train
 from triagent.models.labels import TARGET_LABELS, load_jsonl, prepare, time_split
@@ -20,14 +22,35 @@ TRACKING_URI = "sqlite:///mlflow.db"
 EXPERIMENT = "triagent-classifier"
 
 
+def git_state() -> dict[str, str]:
+    """The current commit, and whether there are uncommitted changes."""
+
+    def git(*args: str) -> str:
+        result = subprocess.run(["git", *args], capture_output=True, text=True, check=False)
+        return result.stdout.strip()
+
+    return {
+        "git_commit": git("rev-parse", "--short", "HEAD") or "unknown",
+        "git_dirty": str(bool(git("status", "--porcelain"))).lower(),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=Path("data/raw/issues_3y.jsonl"))
     parser.add_argument("--out", type=Path, default=Path("models/baseline.joblib"))
-    parser.add_argument("--source", choices=["db", "file"], default="db")
+    parser.add_argument("--source", choices=["parquet", "db", "file"], default="parquet")
+    parser.add_argument("--snapshot", type=Path, default=SNAPSHOT_PATH)
     args = parser.parse_args()
 
-    if args.source == "db":
+    data_info: dict[str, str] = {}
+    if args.source == "parquet":
+        split = load_split_from_parquet(args.snapshot)
+        data_info = snapshot_info(args.snapshot)
+        data_name = str(args.snapshot)
+        if data_info["data_in_dvc"] != "true":
+            print("Warning: this snapshot is not versioned by DVC; run dvc add first.")
+    elif args.source == "db":
         settings = get_settings()
         split = load_split(settings.database_url, settings.github_repo)
         data_name = "analytics.fct_training_issues"
@@ -56,6 +79,8 @@ def main() -> None:
                 "logreg_class_weight": "balanced",
             }
         )
+        mlflow.log_params(data_info)
+        mlflow.set_tags(git_state())
         val_metrics = evaluate(model, split.val)
         test_metrics = evaluate(model, split.test)
         mlflow.log_metrics({f"val_{k}": v for k, v in val_metrics.items()})

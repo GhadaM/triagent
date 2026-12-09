@@ -16,6 +16,7 @@ RUN uv sync --locked --no-default-groups
 
 # ---- Runtime stage: slim image, non-root user ----
 FROM python:3.12-slim AS runtime
+LABEL org.opencontainers.image.source=https://github.com/GhadaM/triagent
 
 RUN useradd --create-home --uid 1000 triagent
 WORKDIR /app

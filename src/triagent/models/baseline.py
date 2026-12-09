@@ -124,15 +124,21 @@ def train(
     return model
 
 
-def evaluate(model: BaselineModel, examples: Sequence[Example]) -> dict[str, float]:
+def f1_metrics(
+    y_true: NDArray[np.int_], y_pred: NDArray[np.int_], labels: Sequence[str]
+) -> dict[str, float]:
     """Macro and micro F1 over all labels, plus F1 per label."""
-    y_true = to_matrix(examples, model.labels)
-    y_pred = model.predict([e.text for e in examples])
     metrics = {
         "macro_f1": float(f1_score(y_true, y_pred, average="macro", zero_division=0)),
         "micro_f1": float(f1_score(y_true, y_pred, average="micro", zero_division=0)),
     }
     per_label = f1_score(y_true, y_pred, average=None, zero_division=0)
-    for label, score in zip(model.labels, per_label, strict=True):
+    for label, score in zip(labels, per_label, strict=True):
         metrics[f"f1/{label}"] = float(score)
     return metrics
+
+
+def evaluate(model: BaselineModel, examples: Sequence[Example]) -> dict[str, float]:
+    y_true = to_matrix(examples, model.labels)
+    y_pred = model.predict([e.text for e in examples])
+    return f1_metrics(y_true, y_pred, model.labels)

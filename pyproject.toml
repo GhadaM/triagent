@@ -40,6 +40,7 @@ pipeline = [
     "pyarrow>=26.0.1",
 ]
 train = [
+    "fastembed>=0.9.1",
     "mlflow>=3.18.0",
 ]
 
@@ -61,12 +62,8 @@ addopts = "-ra --strict-markers --cov=triagent --cov-report=term-missing"
 markers = ["integration: tests that need running services"]
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "joblib.*", "mlflow.*"]
+module = ["sklearn.*", "joblib.*", "mlflow.*", "pyarrow.*", "fastembed.*"]
 ignore_missing_imports = true
 
 [tool.uv]
 default-groups = ["dev", "pipeline"]
-
-[[tool.mypy.overrides]]
-module = ["sklearn.*", "joblib.*", "mlflow.*", "pyarrow.*"]
-ignore_missing_imports = true

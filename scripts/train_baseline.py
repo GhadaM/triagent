@@ -5,7 +5,6 @@ Usage: uv run --group train python scripts/train_baseline.py --data data/raw/iss
 
 import argparse
 import json
-import subprocess
 import tempfile
 from collections import Counter
 from pathlib import Path
@@ -17,22 +16,10 @@ from triagent.data.snapshot import SNAPSHOT_PATH, load_split_from_parquet, snaps
 from triagent.data.training_data import load_split
 from triagent.models.baseline import evaluate, train
 from triagent.models.labels import TARGET_LABELS, load_jsonl, prepare, time_split
+from triagent.models.tracking import git_state
 
 TRACKING_URI = "sqlite:///mlflow.db"
 EXPERIMENT = "triagent-classifier"
-
-
-def git_state() -> dict[str, str]:
-    """The current commit, and whether there are uncommitted changes."""
-
-    def git(*args: str) -> str:
-        result = subprocess.run(["git", *args], capture_output=True, text=True, check=False)
-        return result.stdout.strip()
-
-    return {
-        "git_commit": git("rev-parse", "--short", "HEAD") or "unknown",
-        "git_dirty": str(bool(git("status", "--porcelain"))).lower(),
-    }
 
 
 def main() -> None:

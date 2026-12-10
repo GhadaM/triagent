@@ -14,8 +14,9 @@ import mlflow
 from triagent.config import get_settings
 from triagent.data.snapshot import SNAPSHOT_PATH, load_split_from_parquet, snapshot_info
 from triagent.data.training_data import load_split
-from triagent.models.baseline import evaluate, train
+from triagent.models.baseline import evaluate, to_matrix, train
 from triagent.models.labels import TARGET_LABELS, load_jsonl, prepare, time_split
+from triagent.models.quality import CANDIDATE_PATH, bootstrap_ci, write_metrics
 from triagent.models.tracking import git_state
 
 TRACKING_URI = "sqlite:///mlflow.db"
@@ -70,6 +71,21 @@ def main() -> None:
         mlflow.set_tags(git_state())
         val_metrics = evaluate(model, split.val)
         test_metrics = evaluate(model, split.test)
+        y_test = to_matrix(split.test, labels)
+        test_pred = model.predict([e.text for e in split.test])
+        ci_low, ci_high = bootstrap_ci(y_test, test_pred)
+        mlflow.log_metrics({"test_macro_f1_ci_low": ci_low, "test_macro_f1_ci_high": ci_high})
+        write_metrics(
+            CANDIDATE_PATH,
+            {
+                "run_id": run.info.run_id,
+                "model": model.version,
+                "data_md5": data_info["data_md5"],
+                "git_commit": git_state()["git_commit"],
+                "test_metrics": test_metrics,
+                "test_macro_f1_ci95": [ci_low, ci_high],
+            },
+        )
         mlflow.log_metrics({f"val_{k}": v for k, v in val_metrics.items()})
         mlflow.log_metrics({f"test_{k}": v for k, v in test_metrics.items()})
 

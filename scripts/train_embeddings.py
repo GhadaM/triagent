@@ -11,8 +11,10 @@ from pathlib import Path
 import mlflow
 
 from triagent.data.snapshot import SNAPSHOT_PATH, load_split_from_parquet, snapshot_info
+from triagent.models.baseline import to_matrix
 from triagent.models.embedding_lr import EMBEDDING_MODEL, FastEmbedder, train_embedding_model
 from triagent.models.labels import TARGET_LABELS
+from triagent.models.quality import bootstrap_ci
 from triagent.models.tracking import git_state
 
 TRACKING_URI = "sqlite:///mlflow.db"
@@ -36,6 +38,11 @@ def main() -> None:
     with mlflow.start_run(run_name="embeddings-logreg") as run:
         print("Embedding issues (a few minutes on CPU; the model downloads on first use)...")
         model, val_metrics, test_metrics = train_embedding_model(split, labels, FastEmbedder())
+        y_test = to_matrix(split.test, labels)
+        test_pred = model.predict([e.text for e in split.test])
+        ci_low, ci_high = bootstrap_ci(y_test, test_pred)
+        mlflow.log_metrics({"test_macro_f1_ci_low": ci_low, "test_macro_f1_ci_high": ci_high})
+        print(f"Test macro F1 95% CI: [{ci_low:.3f}, {ci_high:.3f}]")
         model.version = f"embeddings-logreg-{run.info.run_id[:8]}"
 
         mlflow.log_params(

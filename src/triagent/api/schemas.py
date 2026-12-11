@@ -30,3 +30,24 @@ class ClassifyResponse(BaseModel):
 
     labels: list[LabelPrediction]
     model_version: str
+
+
+class DuplicatesRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=500)
+    body: str | None = Field(default=None, max_length=100_000)
+    number: int | None = Field(
+        default=None, ge=1, description="This issue's number, left out of results"
+    )
+    k: int = Field(default=5, ge=1, le=20)
+
+
+class DuplicateMatch(BaseModel):
+    number: int
+    title: str
+    url: str
+    state: str
+    score: float
+
+
+class DuplicatesResponse(BaseModel):
+    matches: list[DuplicateMatch]

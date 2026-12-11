@@ -10,6 +10,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from triagent import __version__
+from triagent.api.duplicates import router as duplicates_router
 from triagent.api.metrics import metrics_middleware, record_model, record_prediction
 from triagent.api.schemas import (
     ClassifyRequest,
@@ -50,6 +51,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.middleware("http")(metrics_middleware)
+app.include_router(duplicates_router)
 
 
 def get_model(request: Request) -> BaselineModel:

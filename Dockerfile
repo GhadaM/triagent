@@ -26,6 +26,7 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1
 
 USER triagent
+RUN python -c "from triagent.models.embedding_lr import FastEmbedder; FastEmbedder().embed(['warm up'])"
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \

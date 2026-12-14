@@ -6880,6 +6880,7 @@ source = { editable = "." }
 default-groups = ["dev", "pipeline"]
 dependencies = [
     { name = "fastapi" },
+    { name = "fastembed" },
     { name = "httpx2" },
     { name = "prometheus-client" },
     { name = "psycopg", extra = ["binary"] },
@@ -6910,13 +6911,13 @@ pipeline = [
     { name = "pyarrow" },
 ]
 train = [
-    { name = "fastembed" },
     { name = "mlflow" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.165.0" },
+    { name = "fastembed", specifier = ">=0.9.1" },
     { name = "httpx2", specifier = ">=2.16.2" },
     { name = "prometheus-client", specifier = ">=0.26.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9" },
@@ -6946,10 +6947,7 @@ pipeline = [
     { name = "prefect", specifier = ">=3.9.6" },
     { name = "pyarrow", specifier = ">=26.0.1" },
 ]
-train = [
-    { name = "fastembed", specifier = ">=0.9.1" },
-    { name = "mlflow", specifier = ">=3.18.0" },
-]
+train = [{ name = "mlflow", specifier = ">=3.18.0" }]
 
 [[package]]
 name = "truststore"

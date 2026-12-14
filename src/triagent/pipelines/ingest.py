@@ -8,13 +8,16 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlparse
 
+import psycopg
 from prefect import flow, get_run_logger, task
 from prefect.cache_policies import NO_CACHE
 
 from triagent.config import get_settings
 from triagent.data.github_client import GitHubClient, RateLimitError, RawIssue
 from triagent.data.store import IssueStore
+from triagent.models.embedding_lr import FastEmbedder
 from triagent.models.labels import load_jsonl
+from triagent.search.issues import ensure_schema, refresh
 
 MAX_RATE_LIMIT_WAIT = 15 * 60  # seconds worth waiting for GitHub's rate limit to reset
 
@@ -72,6 +75,19 @@ def run_dbt() -> None:
         raise RuntimeError(f"dbt build failed:\n{result.stdout[-5000:]}\n{result.stderr[-2000:]}")
 
 
+@task(retries=1, retry_delay_seconds=30)
+def refresh_issue_index() -> str:
+    """Embed new and changed issues into search.issue_index for find_duplicates."""
+    settings = get_settings()
+    conninfo = settings.database_url  # same as IssueStore: add .get_secret_value() if SecretStr
+    with psycopg.connect(conninfo) as conn:
+        ensure_schema(conn)
+        embedded, total = refresh(conn, FastEmbedder(), settings.github_repo)
+    message = f"Issue index: {embedded} embedded, {total} issues in total"
+    get_run_logger().info(message)
+    return message
+
+
 @flow(name="ingest-issues")
 def ingest_issues(backfill_days: int = 1095) -> int:
     """Incremental ingestion: fetch what changed on GitHub since the last run."""
@@ -89,6 +105,7 @@ def ingest_issues(backfill_days: int = 1095) -> int:
         "Fetched %d issues, stored %d new snapshots, %d in total", len(issues), inserted, total
     )
     run_dbt()
+    refresh_issue_index()
     return inserted
 
 
@@ -101,6 +118,7 @@ def load_issues_file(path: str = "data/raw/issues_3y.jsonl") -> int:
     inserted = load_issues(load_jsonl(Path(path)))
     logger.info("Loaded %s: %d new snapshots", path, inserted)
     run_dbt()
+    refresh_issue_index()
     return inserted
 
 

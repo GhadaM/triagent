@@ -23,6 +23,7 @@ EMBEDDING_DIM = 384
 MAX_SEARCH_CHARS = 20_000  # Postgres caps a tsvector at 1 MB; very long logs are cut
 RRF_K = 60
 CANDIDATES = 50  # taken from each side before fusion
+MAX_TERMS = 30
 DEFAULT_SOURCE = "analytics.stg_issues"
 
 Mode = Literal["hybrid", "keyword", "vector"]
@@ -48,6 +49,10 @@ CREATE TABLE IF NOT EXISTS search.issue_index (
 CREATE INDEX IF NOT EXISTS issue_index_tsv ON search.issue_index USING gin (tsv);
 CREATE INDEX IF NOT EXISTS issue_index_embedding
     ON search.issue_index USING hnsw (embedding vector_cosine_ops);
+CREATE TABLE IF NOT EXISTS search.term_stats (
+    lexeme text PRIMARY KEY,
+    ndoc integer NOT NULL
+);
 """
 
 SOURCE_SQL = """
@@ -67,19 +72,36 @@ ON CONFLICT (number) DO UPDATE SET
     embedding = EXCLUDED.embedding
 """
 
-# Any word of the query may match (OR), ranked by how well the issue covers them.
+# How many issues contain each word, rebuilt after every refresh.
+TERM_STATS_SQL = """
+TRUNCATE search.term_stats;
+INSERT INTO search.term_stats (lexeme, ndoc)
+SELECT word, ndoc FROM ts_stat('SELECT tsv FROM search.issue_index');
+"""
+
+
+# Keyword side: keep the query's rarest words, score each issue by the summed rarity
+# (idf = ln(issues / issues containing the word)) of the words it shares.
 KEYWORD_SQL = """
-WITH q AS (
-    SELECT to_tsquery('simple', string_agg(lexeme, ' | ')) AS query
-    FROM unnest(to_tsvector('english', %(text)s))
-    WHERE lexeme ~ '^[[:alnum:]_]+$'
+WITH n AS (SELECT count(*)::float AS docs FROM search.issue_index),
+terms AS (
+    SELECT q.lexeme, ln(n.docs / s.ndoc) AS idf
+    FROM unnest(to_tsvector('english', %(text)s)) AS q
+    JOIN search.term_stats AS s ON s.lexeme = q.lexeme
+    CROSS JOIN n
+    WHERE q.lexeme ~ '^[[:alnum:]_]+$'
+    ORDER BY s.ndoc, q.lexeme
+    LIMIT %(max_terms)s
 )
 SELECT i.number
-FROM search.issue_index AS i, q
-WHERE i.tsv @@ q.query AND i.created_at < %(before)s AND i.number <> %(exclude)s
-ORDER BY ts_rank_cd(i.tsv, q.query) DESC, i.number
+FROM search.issue_index AS i
+JOIN terms AS t ON i.tsv @@ to_tsquery('simple', t.lexeme)
+WHERE i.created_at < %(before)s AND i.number <> %(exclude)s
+GROUP BY i.number
+ORDER BY sum(t.idf) DESC, i.number
 LIMIT %(limit)s
 """
+
 
 VECTOR_SQL = """
 SELECT number
@@ -178,6 +200,7 @@ def refresh(
             "UPDATE search.issue_index SET state = %s WHERE number = %s AND state <> %s",
             [(i.state, i.number, i.state) for i in issues],
         )
+    conn.execute(TERM_STATS_SQL)
     return len(changed), len(issues)
 
 
@@ -200,7 +223,8 @@ def find_duplicates(
     rankings: list[list[int]] = []
     if mode in ("hybrid", "keyword"):
         text = search_text(title, body)
-        rankings.append([r[0] for r in conn.execute(KEYWORD_SQL, {**params, "text": text})])
+        keyword_params = {**params, "text": text, "max_terms": MAX_TERMS}
+        rankings.append([r[0] for r in conn.execute(KEYWORD_SQL, keyword_params)])
     if mode in ("hybrid", "vector"):
         vector = embedder.embed([clean_text(title, body)])[0]
         conn.execute("SET hnsw.ef_search = 200")  # default 40 would cap results below 50

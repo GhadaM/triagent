@@ -1,0 +1,35 @@
+{
+  "keyword": {
+    "recall_at_5": 0.7,
+    "recall_at_5_ci_low": 0.4,
+    "recall_at_5_ci_high": 1.0,
+    "recall_at_10": 0.8,
+    "recall_at_10_ci_low": 0.5,
+    "recall_at_10_ci_high": 1.0,
+    "mrr": 0.53,
+    "mrr_ci_low": 0.28,
+    "mrr_ci_high": 0.79
+  },
+  "vector": {
+    "recall_at_5": 0.7,
+    "recall_at_5_ci_low": 0.4,
+    "recall_at_5_ci_high": 0.9024999999999977,
+    "recall_at_10": 0.9,
+    "recall_at_10_ci_low": 0.7,
+    "recall_at_10_ci_high": 1.0,
+    "mrr": 0.5517857142857142,
+    "mrr_ci_low": 0.29459821428571425,
+    "mrr_ci_high": 0.8
+  },
+  "hybrid": {
+    "recall_at_5": 0.8,
+    "recall_at_5_ci_low": 0.5,
+    "recall_at_5_ci_high": 1.0,
+    "recall_at_10": 0.9,
+    "recall_at_10_ci_low": 0.7,
+    "recall_at_10_ci_high": 1.0,
+    "mrr": 0.525,
+    "mrr_ci_low": 0.33312500000000017,
+    "mrr_ci_high": 0.75
+  }
+}

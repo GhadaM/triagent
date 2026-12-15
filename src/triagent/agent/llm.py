@@ -7,6 +7,8 @@ from typing import Any, Protocol
 
 from openai import OpenAI
 
+from triagent.config import Settings
+
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 
 
@@ -23,20 +25,41 @@ class Chat(Protocol):
     def complete(self, system: str, user: str) -> Completion: ...
 
 
-class GroqChat:
-    def __init__(self, api_key: str, model: str, traced: bool = False, timeout: float = 20.0):
-        self.model = model
-        self._client: Any
-        if traced:
-            from langfuse.openai import OpenAI as TracedOpenAI  # type: ignore[attr-defined]
+def configure_langfuse(public_key: str, secret_key: str, host: str) -> None:
+    """The Langfuse SDK reads its settings from the environment."""
+    os.environ.setdefault("LANGFUSE_PUBLIC_KEY", public_key)
+    os.environ.setdefault("LANGFUSE_SECRET_KEY", secret_key)
+    os.environ.setdefault("LANGFUSE_HOST", host)
 
-            self._client = TracedOpenAI(
-                api_key=api_key, base_url=GROQ_BASE_URL, timeout=timeout, max_retries=1
-            )
-        else:
-            self._client = OpenAI(
-                api_key=api_key, base_url=GROQ_BASE_URL, timeout=timeout, max_retries=1
-            )
+
+def groq_client(settings: Settings, timeout: float = 20.0) -> Any | None:
+    """OpenAI-compatible Groq client, traced by Langfuse if its keys are set. None without a key."""
+    key = settings.groq_api_key.get_secret_value() if settings.groq_api_key else ""
+    if not key:
+        return None
+    public, secret = settings.langfuse_public_key, settings.langfuse_secret_key
+    if public is not None and secret is not None:
+        configure_langfuse(
+            public.get_secret_value(), secret.get_secret_value(), settings.langfuse_host
+        )
+        from langfuse.openai import OpenAI as TracedOpenAI  # type: ignore[attr-defined]
+
+        return TracedOpenAI(api_key=key, base_url=GROQ_BASE_URL, timeout=timeout, max_retries=1)
+    return OpenAI(api_key=key, base_url=GROQ_BASE_URL, timeout=timeout, max_retries=1)
+
+
+def flush_traces() -> None:
+    """Short-lived scripts must send buffered Langfuse traces before exiting."""
+    if os.environ.get("LANGFUSE_PUBLIC_KEY"):
+        from langfuse import get_client
+
+        get_client().flush()
+
+
+class GroqChat:
+    def __init__(self, client: Any, model: str):
+        self._client = client
+        self.model = model
 
     def complete(self, system: str, user: str) -> Completion:
         start = time.perf_counter()
@@ -55,10 +78,3 @@ class GroqChat:
             completion_tokens=usage.completion_tokens if usage else 0,
             seconds=time.perf_counter() - start,
         )
-
-
-def configure_langfuse(public_key: str, secret_key: str, host: str) -> None:
-    """The Langfuse SDK reads its settings from the environment."""
-    os.environ.setdefault("LANGFUSE_PUBLIC_KEY", public_key)
-    os.environ.setdefault("LANGFUSE_SECRET_KEY", secret_key)
-    os.environ.setdefault("LANGFUSE_HOST", host)

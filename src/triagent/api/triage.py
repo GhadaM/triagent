@@ -12,7 +12,7 @@ import psycopg
 from fastapi import APIRouter, Depends, HTTPException
 from psycopg.rows import TupleRow
 
-from triagent.agent.llm import Chat, GroqChat, configure_langfuse
+from triagent.agent.llm import Chat, GroqChat, groq_client
 from triagent.agent.prompts import DRAFT_PROMPT_VERSION
 from triagent.agent.triage import IssueInput, run_triage
 from triagent.api.deps import get_model
@@ -46,16 +46,8 @@ LIMIT 1
 @lru_cache
 def get_chat() -> Chat | None:
     settings = get_settings()
-    key = settings.groq_api_key.get_secret_value() if settings.groq_api_key else ""
-    if not key:
-        return None
-    public, secret = settings.langfuse_public_key, settings.langfuse_secret_key
-    traced = public is not None and secret is not None
-    if public is not None and secret is not None:
-        configure_langfuse(
-            public.get_secret_value(), secret.get_secret_value(), settings.langfuse_host
-        )
-    return GroqChat(key, settings.groq_model, traced=traced)
+    client = groq_client(settings)
+    return GroqChat(client, settings.groq_model) if client is not None else None
 
 
 def fetch_issue(conn: psycopg.Connection[TupleRow], number: int) -> IssueInput:

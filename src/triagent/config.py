@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     langfuse_host: str = "https://cloud.langfuse.com"
     model_path: Path = Path("models/baseline.joblib")
     dbt_project_dir: Path = Path("dbt")
+    api_url: str = "http://localhost:8000"
 
 
 @lru_cache

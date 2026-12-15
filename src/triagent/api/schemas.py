@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class HealthResponse(BaseModel):
@@ -51,3 +51,45 @@ class DuplicateMatch(BaseModel):
 
 class DuplicatesResponse(BaseModel):
     matches: list[DuplicateMatch]
+
+
+class TriageRequest(BaseModel):
+    number: int | None = Field(default=None, ge=1, description="Issue number, fetched for you")
+    title: str | None = Field(default=None, max_length=500)
+    body: str | None = Field(default=None, max_length=100_000)
+
+    @model_validator(mode="after")
+    def number_or_title(self) -> "TriageRequest":
+        if self.number is None and not self.title:
+            raise ValueError("Give an issue number, or a title and body")
+        return self
+
+
+class LabelOut(BaseModel):
+    label: str
+    probability: float
+
+
+class DocOut(BaseModel):
+    title: str
+    url: str
+
+
+class StepOut(BaseModel):
+    tool: str
+    ms: float
+    ok: bool
+
+
+class TriageResponse(BaseModel):
+    number: int | None
+    title: str
+    labels: list[LabelOut]
+    duplicates: list[DuplicateMatch]
+    docs: list[DocOut]
+    draft: str | None
+    removed_links: list[str]
+    steps: list[StepOut]
+    warnings: list[str]
+    prompt_version: str
+    llm_model: str | None

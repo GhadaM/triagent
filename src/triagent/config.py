@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://triagent:triagent@localhost:5433/triagent"
 
     groq_api_key: SecretStr | None = None
+    groq_model: str = "openai/gpt-oss-120b"
+    langfuse_public_key: SecretStr | None = None
+    langfuse_secret_key: SecretStr | None = None
+    langfuse_host: str = "https://cloud.langfuse.com"
     model_path: Path = Path("models/baseline.joblib")
     dbt_project_dir: Path = Path("dbt")
 

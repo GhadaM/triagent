@@ -6,10 +6,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
+from fastapi import Depends, FastAPI, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from triagent import __version__
+from triagent.api.deps import get_model
 from triagent.api.duplicates import router as duplicates_router
 from triagent.api.metrics import metrics_middleware, record_model, record_prediction
 from triagent.api.schemas import (
@@ -18,6 +19,7 @@ from triagent.api.schemas import (
     HealthResponse,
     LabelPrediction,
 )
+from triagent.api.triage import router as triage_router
 from triagent.config import Settings, get_settings
 from triagent.models.baseline import BaselineModel
 from triagent.models.labels import clean_text
@@ -52,14 +54,14 @@ app = FastAPI(
 )
 app.middleware("http")(metrics_middleware)
 app.include_router(duplicates_router)
+app.include_router(triage_router)
 
-
-def get_model(request: Request) -> BaselineModel:
-    """The loaded model, or 503 Service Unavailable if there is none."""
-    model: BaselineModel | None = request.app.state.model
-    if model is None:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail="Model not loaded")
-    return model
+# def get_model(request: Request) -> BaselineModel:
+#     """The loaded model, or 503 Service Unavailable if there is none."""
+#     model: BaselineModel | None = request.app.state.model
+#     if model is None:
+#         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail="Model not loaded")
+#     return model
 
 
 @app.get("/health", response_model=HealthResponse, tags=["ops"])

@@ -36,5 +36,7 @@ def test_dashboard_panels_use_the_provisioned_datasource() -> None:
 
     assert dashboard["panels"]
     for panel in dashboard["panels"]:
+        if panel["type"] == "row":  # section headers have no queries
+            continue
         assert panel["targets"], panel["title"]
         assert all(target["datasource"]["uid"] == uid for target in panel["targets"])

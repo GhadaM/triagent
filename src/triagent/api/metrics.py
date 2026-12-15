@@ -6,6 +6,8 @@ from collections.abc import Awaitable, Callable
 from fastapi import Request, Response
 from prometheus_client import Counter, Gauge, Histogram
 
+from triagent.agent.llm import Completion
+
 REQUESTS = Counter(
     "triagent_http_requests_total",
     "HTTP requests, by method, route and status code.",
@@ -39,6 +41,17 @@ MODEL_LOADED = Gauge("triagent_model_loaded", "1 if a model is loaded, 0 otherwi
 MODEL_INFO = Gauge(
     "triagent_model_info", "The loaded model's version (value is always 1).", ["version"]
 )
+LLM_LATENCY = Histogram(
+    "triagent_llm_latency_seconds",
+    "Time for one LLM completion",
+    ["model"],
+    buckets=(0.25, 0.5, 1, 2, 4, 8, 16, 32),
+)
+LLM_TOKENS = Counter("triagent_llm_tokens_total", "LLM tokens used", ["model", "kind"])
+LLM_ERRORS = Counter("triagent_llm_errors_total", "Failed LLM calls", ["model"])
+LINKS_REMOVED = Counter(
+    "triagent_link_guard_removed_total", "Links removed from drafts: not in the input"
+)
 
 
 def record_model(version: str | None) -> None:
@@ -61,6 +74,16 @@ def _route_path(request: Request) -> str:
     """The route template (e.g. /classify), never the raw URL, to keep label values bounded."""
     route = request.scope.get("route")
     return getattr(route, "path", "unmatched")
+
+
+def record_llm(model: str, completion: Completion | None, failed: bool, removed: int) -> None:
+    if completion is not None:
+        LLM_LATENCY.labels(model).observe(completion.seconds)
+        LLM_TOKENS.labels(model, "prompt").inc(completion.prompt_tokens)
+        LLM_TOKENS.labels(model, "completion").inc(completion.completion_tokens)
+    if failed:
+        LLM_ERRORS.labels(model).inc()
+    LINKS_REMOVED.inc(removed)
 
 
 async def metrics_middleware(

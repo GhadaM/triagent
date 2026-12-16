@@ -29,14 +29,19 @@ def test_prometheus_scrapes_the_api_service() -> None:
     assert config["rule_files"] == ["alerts.yml"]
 
 
-def test_dashboard_panels_use_the_provisioned_datasource() -> None:
-    datasource = load_yaml(MONITORING / "grafana/provisioning/datasources/prometheus.yml")
-    uid = datasource["datasources"][0]["uid"]
+def test_dashboard_panels_use_a_provisioned_datasource() -> None:
+    provisioned = {
+        source["uid"]
+        for path in (MONITORING / "grafana/provisioning/datasources").glob("*.yml")
+        for source in load_yaml(path)["datasources"]
+    }
     dashboard = json.loads((MONITORING / "grafana/dashboards/triagent.json").read_text())
 
+    assert {"prometheus", "postgres"} <= provisioned or len(provisioned) >= 2
     assert dashboard["panels"]
     for panel in dashboard["panels"]:
         if panel["type"] == "row":  # section headers have no queries
             continue
         assert panel["targets"], panel["title"]
-        assert all(target["datasource"]["uid"] == uid for target in panel["targets"])
+        for target in panel["targets"]:
+            assert target["datasource"]["uid"] in provisioned, panel["title"]

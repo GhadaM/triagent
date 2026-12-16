@@ -14,6 +14,7 @@ def test_exposes_the_four_tools() -> None:
         "classify_issue",
         "find_duplicates",
         "triage_issue",
+        "search_docs",
     }
 
 

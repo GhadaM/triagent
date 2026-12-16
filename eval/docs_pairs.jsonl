@@ -1,0 +1,15 @@
+{"issue":"https://github.com/kubernetes/kubernetes/issues/128708", "doc_url":"https://kubernetes.io/docs/tasks/administer-cluster/memory-manager/"}
+{"issue":"https://github.com/kubernetes/kubernetes/issues/126542", "doc_url":"https://kubernetes.io/docs/tasks/administer-cluster/guaranteed-scheduling-critical-addon-pods/"}
+{"issue":"https://github.com/kubernetes/kubernetes/issues/141240", "doc_url":"https://kubernetes.io/docs/tasks/administer-cluster/coredns/"}
+{"issue":"https://github.com/kubernetes/kubernetes/issues/129364", "doc_url":"https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"}
+{"issue":"https://github.com/kubernetes/kubernetes/issues/134264", "doc_url":"https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/"}
+{"issue":"https://github.com/kubernetes/kubernetes/issues/127259", "doc_url":"https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/"}
+{"issue":"https://github.com/kubernetes/kubernetes/issues/124435", "doc_url":"https://kubernetes.io/docs/tasks/tools/install-kubectl-windows/"}
+{"issue":"https://github.com/kubernetes/kubernetes/issues/123911", "doc_url":"https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"}
+{"issue":"https://github.com/kubernetes/kubernetes/issues/134226", "doc_url":"https://kubernetes.io/docs/reference/using-api/server-side-apply/"}
+{"issue":"https://github.com/kubernetes/kubernetes/issues/131690", "doc_url":"https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"}
+{"issue":"https://github.com/kubernetes/kubernetes/issues/125522", "doc_url":"https://kubernetes.io/docs/reference/labels-annotations-taints/audit-annotations/"}
+{"issue":"https://github.com/kubernetes/kubernetes/issues/143043", "doc_url":"https://kubernetes.io/docs/tasks/run-application/configure-pdb/"}
+{"issue":"https://github.com/kubernetes/kubernetes/issues/131823", "doc_url":"https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/"}
+{"issue":"https://github.com/kubernetes/kubernetes/issues/134143", "doc_url":"https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"}
+{"issue":"https://github.com/kubernetes/kubernetes/issues/143921", "doc_url":"https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/"}

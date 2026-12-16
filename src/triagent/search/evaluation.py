@@ -26,8 +26,8 @@ def referenced_original(comments: Iterable[str], repo: str) -> int | None:
     return found
 
 
-def rank_of(target: int, numbers: Sequence[int]) -> int | None:
-    return numbers.index(target) + 1 if target in numbers else None
+def rank_of[Item: (int, str)](target: Item, items: Sequence[Item]) -> int | None:
+    return items.index(target) + 1 if target in items else None
 
 
 def hits_at(ranks: Sequence[int | None], k: int) -> list[float]:

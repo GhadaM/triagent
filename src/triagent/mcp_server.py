@@ -73,5 +73,15 @@ def triage_issue(
     return _request(f"{get_settings().api_url}/triage", payload)
 
 
+@mcp.tool()
+def search_docs(query: str = "", number: int | None = None, k: int = 5) -> Any:
+    """Find Kubernetes documentation sections relevant to a question or to an issue.
+    Give a question, or an issue number."""
+    if not query:
+        title, body = _issue_text(number, "", "")
+        query = f"{title}\n{body}"
+    return _request(f"{get_settings().api_url}/search_docs", {"query": query[:5000], "k": k})
+
+
 if __name__ == "__main__":
     mcp.run()

@@ -93,3 +93,20 @@ class TriageResponse(BaseModel):
     warnings: list[str]
     prompt_version: str
     llm_model: str | None
+
+
+class SearchDocsRequest(BaseModel):
+    query: str = Field(min_length=3, max_length=5_000)
+    k: int = Field(default=5, ge=1, le=10)
+
+
+class DocResult(BaseModel):
+    url: str
+    page_title: str
+    heading: str
+    snippet: str
+    score: float
+
+
+class SearchDocsResponse(BaseModel):
+    results: list[DocResult]

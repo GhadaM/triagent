@@ -12,6 +12,7 @@ import psycopg
 from fastapi import APIRouter, Depends, HTTPException
 from psycopg.rows import TupleRow
 
+from triagent.agent.draft import DocLink
 from triagent.agent.llm import Chat, GroqChat, groq_client
 from triagent.agent.prompts import DRAFT_PROMPT_VERSION
 from triagent.agent.triage import IssueInput, run_triage
@@ -30,6 +31,7 @@ from triagent.config import get_settings
 from triagent.models.baseline import BaselineModel
 from triagent.models.embedding_lr import Embedder
 from triagent.models.labels import clean_text
+from triagent.search.docs import docs_query, search_docs
 from triagent.search.issues import Match, find_duplicates
 
 router = APIRouter()
@@ -94,11 +96,18 @@ def triage(
             conn, embedder, item.title, item.body, before=item.created_at, exclude=item.number
         )
 
+    def docs_for(item: IssueInput) -> list[DocLink]:
+        matches = search_docs(conn, embedder, docs_query(item.title, item.body), k=3)
+        return [
+            DocLink(f"{m.page_title}: {m.heading}" if m.heading else m.page_title, m.url)
+            for m in matches
+        ]
+
     result = run_triage(
         issue,
         classify=lambda title, body: model.classify(clean_text(title, body)),
         find_duplicates=duplicates_for,
-        search_docs=None,
+        search_docs=docs_for,
         chat=chat,
     )
     settings = get_settings()

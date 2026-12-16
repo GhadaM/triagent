@@ -19,6 +19,7 @@ from triagent.api.schemas import (
     HealthResponse,
     LabelPrediction,
 )
+from triagent.api.search_docs import router as search_docs_router
 from triagent.api.triage import router as triage_router
 from triagent.config import Settings, get_settings
 from triagent.models.baseline import BaselineModel
@@ -55,6 +56,7 @@ app = FastAPI(
 app.middleware("http")(metrics_middleware)
 app.include_router(duplicates_router)
 app.include_router(triage_router)
+app.include_router(search_docs_router)
 
 # def get_model(request: Request) -> BaselineModel:
 #     """The loaded model, or 503 Service Unavailable if there is none."""

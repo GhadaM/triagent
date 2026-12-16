@@ -1,0 +1,35 @@
+{
+  "keyword": {
+    "recall_at_5": 0.3333333333333333,
+    "recall_at_5_ci_low": 0.13333333333333333,
+    "recall_at_5_ci_high": 0.6,
+    "recall_at_10": 0.5333333333333333,
+    "recall_at_10_ci_low": 0.26666666666666666,
+    "recall_at_10_ci_high": 0.8,
+    "mrr": 0.13452380952380952,
+    "mrr_ci_low": 0.05952380952380952,
+    "mrr_ci_high": 0.21904761904761905
+  },
+  "vector": {
+    "recall_at_5": 0.7333333333333333,
+    "recall_at_5_ci_low": 0.4666666666666667,
+    "recall_at_5_ci_high": 0.9333333333333333,
+    "recall_at_10": 0.8,
+    "recall_at_10_ci_low": 0.6,
+    "recall_at_10_ci_high": 1.0,
+    "mrr": 0.4296296296296296,
+    "mrr_ci_low": 0.27027777777777784,
+    "mrr_ci_high": 0.5926851851851852
+  },
+  "hybrid": {
+    "recall_at_5": 0.6,
+    "recall_at_5_ci_low": 0.3333333333333333,
+    "recall_at_5_ci_high": 0.8666666666666667,
+    "recall_at_10": 0.8,
+    "recall_at_10_ci_low": 0.6,
+    "recall_at_10_ci_high": 1.0,
+    "mrr": 0.43563492063492054,
+    "mrr_ci_low": 0.2511765873015873,
+    "mrr_ci_high": 0.6317857142857142
+  }
+}

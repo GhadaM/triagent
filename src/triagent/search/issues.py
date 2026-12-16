@@ -147,9 +147,11 @@ def issue_url(repo: str, number: int) -> str:
     return f"https://github.com/{repo}/issues/{number}"
 
 
-def rrf(rankings: Sequence[Sequence[int]], k: int = RRF_K) -> list[tuple[int, float]]:
+def rrf[RankedId: (int, str)](
+    rankings: Sequence[Sequence[RankedId]], k: int = RRF_K
+) -> list[tuple[RankedId, float]]:
     """Reciprocal rank fusion: each list adds 1 / (k + rank); highest total first."""
-    scores: dict[int, float] = {}
+    scores: dict[RankedId, float] = {}
     for ranking in rankings:
         for rank, number in enumerate(ranking, start=1):
             scores[number] = scores.get(number, 0.0) + 1 / (k + rank)
@@ -227,7 +229,8 @@ def find_duplicates(
         rankings.append([r[0] for r in conn.execute(KEYWORD_SQL, keyword_params)])
     if mode in ("hybrid", "vector"):
         vector = embedder.embed([clean_text(title, body)])[0]
-        conn.execute("SET hnsw.ef_search = 200")  # default 40 would cap results below 50
+        conn.execute("SET hnsw.ef_search = 200")
+        conn.execute("SET hnsw.iterative_scan = strict_order")
         embedding = to_pgvector(vector)
         rankings.append(
             [r[0] for r in conn.execute(VECTOR_SQL, {**params, "embedding": embedding})]

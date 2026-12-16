@@ -479,6 +479,74 @@
           "legendFormat": "Links removed"
         }
       ]
+    },
+    {
+      "type": "row",
+      "title": "Data drift (Evidently)",
+      "id": 13,
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 110 },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Share of drifted columns per run",
+      "id": 14,
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "postgres" },
+      "gridPos": { "h": 8, "w": 16, "x": 0, "y": 111 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit", "min": 0, "max": 1,
+          "custom": { "showPoints": "always", "pointSize": 8 }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-postgresql-datasource", "uid": "postgres" },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT run_at AS time, drift_share AS \"drift share\" FROM monitoring.drift_runs ORDER BY run_at"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Drifted columns (last run)",
+      "id": 15,
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "postgres" },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 111 },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 1 },
+              { "color": "red", "value": 3 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-postgresql-datasource", "uid": "postgres" },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT drifted_columns FROM monitoring.drift_runs ORDER BY run_at DESC LIMIT 1"
+        }
+      ]
     }
   ],
   "annotations": {

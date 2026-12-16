@@ -35,11 +35,13 @@ dev = [
 eda = [
     "jupyterlab>=4.6.6",
     "matplotlib>=3.11.2",
-    "pandas>=3.1.1",
+    "pandas>=2.2,<3",
 ]
 pipeline = [
     "dbt-postgres>=1.11.0",
     "dvc>=3.67.1",
+    "evidently>=0.7.23",
+    "pandas>=2.2,<3",
     "prefect>=3.9.6",
     "pyarrow>=26.0.1",
 ]
@@ -65,7 +67,7 @@ addopts = "-ra --strict-markers --cov=triagent --cov-report=term-missing"
 markers = ["integration: tests that need running services"]
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "joblib.*", "mlflow.*", "pyarrow.*", "fastembed.*", "langfuse.*"]
+module = ["sklearn.*", "joblib.*", "mlflow.*", "pyarrow.*", "fastembed.*", "langfuse.*","pandas.*","evidently.*",]
 ignore_missing_imports = true
 
 [tool.uv]

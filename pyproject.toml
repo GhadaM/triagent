@@ -48,6 +48,9 @@ pipeline = [
 train = [
     "mlflow>=3.18.0",
 ]
+ui = [
+    "streamlit>=1.68.0",
+]
 
 [tool.ruff]
 line-length = 100
@@ -67,7 +70,17 @@ addopts = "-ra --strict-markers --cov=triagent --cov-report=term-missing"
 markers = ["integration: tests that need running services"]
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "joblib.*", "mlflow.*", "pyarrow.*", "fastembed.*", "langfuse.*","pandas.*","evidently.*",]
+module = [
+    "sklearn.*",
+    "joblib.*",
+    "mlflow.*",
+    "pyarrow.*",
+    "fastembed.*",
+    "langfuse.*",
+    "pandas.*",
+    "evidently.*",
+    "streamlit.*",
+]
 ignore_missing_imports = true
 
 [tool.uv]
